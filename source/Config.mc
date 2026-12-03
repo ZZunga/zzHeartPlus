@@ -10,7 +10,7 @@ module Config {
     enum {
         BG_AUTO  = 0,   // 기기 화면과 같은 색으로 칠함 (1050/1060 은 #17181D / 남색 글씨)
         BG_PLAIN = 1,   // 기기가 알려준 검정 / 흰색 그대로
-        BG_CLEAR = 2    // 칠하지 않음 (기기 배경이 그대로 비침)
+        BG_CLEAR = 2    // 더는 쓰지 않음 (칠하지 않으면 앞 화면 글자가 남아 겹친다)
     }
 
     // 우측 상단 보조값 (dataMode) - zzHeartChart 와 같은 번호
@@ -20,6 +20,10 @@ module Config {
         SEC_LAP_AVG = 2,
         SEC_NONE    = 3
     }
+
+    // 심박존 기준 (calcTypeHZ). 0~6 은 최대심박 계산 방식
+    const CALC_MANUAL  = 7;   // 수동 입력 (Zone 값 사용)
+    const CALC_PROFILE = 8;   // 기기 사용자 프로필 (기본)
 
     // 히스토그램 막대 모양
     enum {
@@ -47,7 +51,7 @@ module Config {
         var bgMode     = BG_AUTO;  // 배경색
         var secondary   = SEC_AVG;
         var showIcon    = true;     // 하트 + 존 번호
-        var zoneDecimal = true;     // 존 번호 2.4 처럼 소수 한 자리
+        var zoneDecimal = false;    // 존 번호 2.4 처럼 소수 한 자리 (기본은 정수)
         var showBar     = true;     // 하단 존 띠 + 현재 위치 화살표 (HeartZoneBar)
         var showHist    = true;     // 존별 시간 % 막대 (HeartZoneHistory)
         var histStyle   = HIST_STRIPE;
@@ -57,9 +61,9 @@ module Config {
         // 심박존 출처: 직접 입력 > 최대심박 계산 > 기기 프로필
         var manualZone  = false;
         var manualBounds = null;    // [Z1최소, Z1최대, Z2최대, Z3최대, Z4최대, Z5최대]
-        var calcZone    = false;
-        var calcType    = 0;
-        var maxHr       = 180;
+        var calcZone    = false;    // 최대심박이 입력돼 있으면 참 (maxHr >= 50)
+        var calcType    = 0;        // 0~6 계산 방식 (7 = 수동 입력 -> manualZone)
+        var maxHr       = 0;        // 0 = 입력 안 함
 
         // 색 테마: 보조값(평균 등) 대비 threshold% 이상 높으면 colorHigh, 낮으면 colorLow
         var threshold   = 5;
@@ -109,32 +113,36 @@ module Config {
         var s = new Snapshot();
         s.secondary   = _num("dataMode", SEC_AVG, 0, 3);
         s.showIcon    = _bool("showIcon", true);
-        s.zoneDecimal = _bool("zoneDecimal", true);
+        s.zoneDecimal = _bool("zoneDecimal", false);
         s.showBar     = _bool("HeartZoneBar", true);
         s.showHist    = _bool("HeartZoneHistory", true);
         s.histStyle   = _num("histStyle", HIST_STRIPE, 0, 1);
         s.showPct     = _bool("showPct", true);
         s.tidAnalysis = _bool("tidAnalysis", true);
 
-        s.manualZone  = _bool("manualHeartZone", false);
+        // 심박존 계산기준은 calcTypeHZ 하나로 정한다 (우선순위 없음):
+        // 0~6 최대심박 계산 (0 = 기본, 기본값) / 8 기기 프로필 / 7 수동 입력
+        s.calcType    = _num("calcTypeHZ", 0, 0, CALC_PROFILE);
+        s.manualZone  = (s.calcType == CALC_MANUAL);
+        s.calcZone    = (s.calcType <= 6);
         if (s.manualZone) {
+            s.calcType = 0;         // CALC 표의 범위를 벗어나지 않게
             s.manualBounds = [
-                _num("Zone1minValue", 130, 30, 250),
-                _num("Zone1maxValue", 160, 30, 250),
-                _num("Zone2maxValue", 178, 30, 250),
-                _num("Zone3maxValue", 190, 30, 250),
-                _num("Zone4maxValue", 200, 30, 250),
-                _num("Zone5maxValue", 214, 30, 250)
+                _num("Zone1minValue", 130, 30, 300),
+                _num("Zone1maxValue", 160, 30, 300),
+                _num("Zone2maxValue", 178, 30, 300),
+                _num("Zone3maxValue", 190, 30, 300),
+                _num("Zone4maxValue", 200, 30, 300),
+                _num("Zone5maxValue", 214, 30, 300)
             ];
         }
-        s.calcZone    = _bool("calcHeartZone", false);
-        s.calcType    = _num("calcTypeHZ", 0, 0, 6);
         s.maxHr       = _num("maxHeartRate", 180, 50, 250);
 
         s.threshold   = _num("threshold", 5, 0, 100);
         s.colorHigh   = _num("colorHigh", COLOR_DEFAULT, 0, 11);
         s.colorLow    = _num("colorLow", COLOR_DEFAULT, 0, 11);
-        s.bgMode      = _num("bgMode", BG_AUTO, 0, 2);
+        // 2(투명)로 저장해 둔 기기는 0(자동)으로 읽는다
+        s.bgMode      = (_num("bgMode", BG_AUTO, 0, 2) == BG_PLAIN) ? BG_PLAIN : BG_AUTO;
         _cache = s;
         return s;
     }

@@ -19,9 +19,38 @@ class zzHeartPlusApp extends Application.AppBase {
         }
     }
 
+    // 업데이트한 기기의 설정 화면에도 새 버전이 보이게 덮어쓴다.
+    // onStart() 는 백그라운드에서도 불려 설정을 못 쓰므로 여기서 한다
+    const APP_VERSION = "1.0.4";
+
     function getInitialView() {
+        if (Application.Properties.getValue("appVersion") != APP_VERSION) {
+            migrate();
+            Application.Properties.setValue("appVersion", APP_VERSION);
+        }
         mView = new zzHeartPlusView();
         return [ mView ];
+    }
+
+    // 1.0.3 까지는 스위치 두 개(직접 입력 / 최대심박으로 계산)로 정했다.
+    // 이제 "심박존 기준" 목록 하나로 정하므로 보던 존이 바뀌지 않게 옮겨 준다.
+    //   직접 입력 켬 -> 7(수동 입력) / 계산 켬 -> 고르던 계산 방식 그대로
+    //   둘 다 끔      -> 8(기기 사용자 프로필)
+    hidden function migrate() {
+        try {
+            if (Application.Properties.getValue("manualHeartZone") == true) {
+                Application.Properties.setValue("calcTypeHZ", 7);
+            } else if (Application.Properties.getValue("calcHeartZone") != true) {
+                Application.Properties.setValue("calcTypeHZ", 8);
+            }
+        } catch (ex) {
+        }
+    }
+
+    // 기기가 주간 <-> 야간으로 바뀔 때 (API 4.1.2 이상)
+    function onNightModeChanged() {
+        if (mView != null) { mView.readNightMode(); }
+        WatchUi.requestUpdate();
     }
 
     // Connect IQ 앱 / Garmin Express 에서 설정 변경 시 호출

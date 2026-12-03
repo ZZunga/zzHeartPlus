@@ -15,7 +15,9 @@
     <string id="showIcon_title">Show heart and zone</string>
     <string id="zoneDecimal_title">Zone with decimal (2.4)</string>
     <string id="calcHeartZone_title">Calculate zones from max HR</string>
-    <string id="calcTypeHZ_title">Zone calculation method</string>
+    <string id="calcTypeHZ_title">Zone calculation basis</string>
+    <string id="profileHZ">Device user profile</string>
+    <string id="manualHZ">Manual entry</string>
     <string id="DefaultHZ">Default</string>
     <string id="JeoFrielHZ">Joe Friel</string>
     <string id="AndrewCogganHZ">Andrew Coggan</string>

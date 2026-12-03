@@ -1,3 +1,4 @@
+using Toybox.Application.Properties;
 using Toybox.Application.Storage;
 using Toybox.Lang;
 using Toybox.UserProfile;
@@ -16,7 +17,7 @@ module Zones {
     var bounds = null;               // 6개 경계값 or null
     var ms = [0, 0, 0, 0, 0];        // 존별 누적 시간 (ms, 타이머가 도는 동안만)
 
-    // 최대심박 기준 계산 방식 (calcTypeHZ, zzHeartChart 와 같은 값).
+    // 최대심박 기준 계산 방식 (설정 "심박존 기준" 의 0~6. 7 = 수동 입력, 8 = 기기 프로필).
     // 0 기본 / 1 Joe Friel / 2 Andrew Coggan / 3 USA Cycling / 4 British Cycling / 5 Strava / 6 Garmin
     // (Friel·Coggan 은 원래 젖산역치심박(LTHR) 기준 비율이다)
     const CALC = [
@@ -29,10 +30,51 @@ module Zones {
         [0.50, 0.60, 0.70, 0.80,  0.90, 1.00]
     ];
 
-    // 존 경계 읽기: 직접 입력 > 최대심박 계산 > 기기 사용자 프로필(현재 스포츠)
+    // 존 경계 읽기. 설정 "심박존 기준" 하나로 정하고, 고른 값이 쓸 수 없으면
+    // (수동 값이 뒤죽박죽이거나 계산 결과가 이상하면) 기기 사용자 프로필로 내려간다
+    // 설정에 보여 줄 존 값 (수동 입력 칸). 계산·프로필 모드에서 지금 쓰는 값을 적어 둬
+    // 설정 화면에서 내 존을 숫자로 볼 수 있고, 수동 입력으로 바꾸면 그 값에서 시작한다.
+    // 달라졌을 때만 쓴다. 수동 모드에서는 사용자가 넣은 값이므로 건드리지 않는다
+    const PROP_KEYS = ["Zone1minValue", "Zone1maxValue", "Zone2maxValue",
+                       "Zone3maxValue", "Zone4maxValue", "Zone5maxValue"];
+
+    const SIG_KEY = "zsrc";   // 마지막으로 존 값을 적을 때의 계산기준 [기준, 최대심박]
+
+    // 계산기준(또는 최대심박)이 바뀌었는지 본다. 바뀌었으면 새 기준을 저장하고 true.
+    //   기준: -2 수동 입력 / -1 기기 프로필 / 0~6 계산 방식
+    function basisChanged(cfg) {
+        var now = [cfg.manualZone ? -2 : (cfg.calcZone ? cfg.calcType : -1), cfg.maxHr];
+        var was = null;
+        try {
+            was = Storage.getValue(SIG_KEY);
+        } catch (ex) {
+        }
+        if (was instanceof Lang.Array && was.size() == 2
+                && was[0] == now[0] && was[1] == now[1]) {
+            return false;
+        }
+        try {
+            Storage.setValue(SIG_KEY, now);
+        } catch (ex) {
+        }
+        return true;
+    }
+
+    function record(b) {
+        try {
+            for (var i = 0; i < 6; i++) {
+                if (Properties.getValue(PROP_KEYS[i]) != b[i]) {
+                    Properties.setValue(PROP_KEYS[i], b[i]);
+                }
+            }
+        } catch (ex) {
+        }
+    }
+
     function loadBounds() {
         bounds = null;
         var cfg = Config.read();
+        var chg = basisChanged(cfg);
         if (cfg.manualZone && valid(cfg.manualBounds)) {
             bounds = cfg.manualBounds;
             return;
@@ -45,13 +87,18 @@ module Zones {
             }
             if (valid(b)) {
                 bounds = b;
+                if (chg) {              // 계산기준이 바뀐 경우에만 다시 적는다
+                    record(b);
+                }
                 return;
             }
         }
         try {
-            var z = UserProfile.getHeartRateZones(UserProfile.getCurrentSport());
+            // 자전거 프로필 고정 (zzHeartChart 와 같다). 러닝 프로필로 타도 존이 바뀌지 않는다
+            var z = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_BIKING);
             if (valid(z)) {
                 bounds = z;
+                record(z);   // 프로필 존은 가민 앱에서 바뀔 수 있으니 값으로 비교해 적는다
             }
         } catch (ex) {
             bounds = null;

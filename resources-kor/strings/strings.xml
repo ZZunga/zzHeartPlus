@@ -15,7 +15,9 @@
     <string id="showIcon_title">하트와 심박존 표시</string>
     <string id="zoneDecimal_title">심박존 소수점 표시 (2.4)</string>
     <string id="calcHeartZone_title">최대심박으로 심박존 계산</string>
-    <string id="calcTypeHZ_title">심박존 계산 방식</string>
+    <string id="calcTypeHZ_title">심박존 계산기준</string>
+    <string id="profileHZ">기기 사용자 프로필</string>
+    <string id="manualHZ">수동 입력</string>
     <string id="DefaultHZ">기본</string>
     <string id="JeoFrielHZ">Joe Friel</string>
     <string id="AndrewCogganHZ">Andrew Coggan</string>
