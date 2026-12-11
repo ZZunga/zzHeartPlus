@@ -35,10 +35,12 @@ A rebuilt version of zzHeartChart.
 - Choose "Heart zone color" to always show your heart rate in its zone color.
 - The background follows your device setting (white or black).
 
-[Heart rate zones]
-- By default the zones set on your device are used (current sport profile).
-- Or calculate from max heart rate: Default, Joe Friel, Andrew Coggan, USA Cycling, British Cycling, Strava, Garmin
-- Or enter zones 1 to 5 yourself.
+[Setting your zones]
+One setting decides it: "Zone calculation basis", in the app settings in the Connect IQ app (or Garmin Express).
+- Default / Joe Friel / Andrew Coggan / USA Cycling / British Cycling / Strava / Garmin : calculated from the "Max heart rate" below. A new install starts on "Default".
+- Device user profile : the heart rate zones of your cycling profile, as saved in the Garmin app.
+- Manual entry : type the Zone values below yourself (zone 1 min to zone 5 max).
+When the basis or your max heart rate changes, the resulting zones are written into the Zone values below, so you can see the zones you are using as numbers.
 
 [Layouts, picked automatically]
 - One slot of the 10-field layout: heart, zone and second value on top, large current heart rate below.
